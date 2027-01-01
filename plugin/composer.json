@@ -2,7 +2,7 @@
     "name": "billmysales/billmysales-plugin-magento",
     "description": "BillMySales for Magento: sends orders to BillMySales when they reach a selected status.",
     "type": "magento2-module",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "license": "GPL-3.0-or-later",
     "homepage": "https://www.billmysales.com",
     "authors": [

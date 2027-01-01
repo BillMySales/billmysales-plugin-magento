@@ -2,6 +2,20 @@
 
 All notable changes to this module. Versions follow [Semantic Versioning](https://semver.org).
 
+## [2.0.1] - 2027-01-01
+
+- Supported Mage-OS version: 4.2.0 (Magento 2.4.9).
+- Checkout fields: shown to every customer, above the shipping address. A
+  customer with a saved address didn't see them, and couldn't buy when one
+  was required.
+- Checkout fields: an optional field the customer clears is no longer sent
+  with its previous value.
+- An order without checkout fields is sent with `checkout_fields` as an
+  object (`{}`), not as a list.
+- The order notes and the required field error are translated to Spanish.
+- In production mode, deploy the static files again after the update
+  (`bin/magento setup:static-content:deploy -f`).
+
 ## [2.0.0] - 2026-09-28
 
 Rewritten:
