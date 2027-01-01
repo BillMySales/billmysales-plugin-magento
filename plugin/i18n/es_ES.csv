@@ -4,8 +4,12 @@ Required,Obligatorio
 "+ Add field","+ Agregar campo"
 Show,Mostrar
 "BillMySales: sending requested.","BillMySales: envío solicitado."
+"""%1"" is a required field.","""%1"" es un campo obligatorio."
+"BillMySales: delivered (HTTP %1).","BillMySales: enviado (HTTP %1)."
+"BillMySales: not delivered (%1), retry %2 scheduled.","BillMySales: no enviado (%1), reintento %2 programado."
+"BillMySales: not delivered (%1), no more retries.","BillMySales: no enviado (%1), sin más reintentos."
+"BillMySales: rejected (%1).","BillMySales: rechazado (%1)."
 BillMySales,BillMySales
-"Not sent yet.","Aún no enviada."
 "Send to BillMySales","Enviar a BillMySales"
 "BillMySales Section","Sección BillMySales"
 Settings,Configuración
@@ -18,4 +22,4 @@ Fields,Campos
 "When off, no orders are sent; the settings are kept.","Cuando está desactivado, no se envían pedidos; la configuración se mantiene."
 "URL BillMySales gave you for this integration.","URL que BillMySales te dio para esta integración."
 "The secret shared with BillMySales, used to sign each notification.","El secreto compartido con BillMySales, usado para firmar cada notificación."
-"Added to the checkout's shipping address form and sent with the order.","Se agregan al formulario de dirección de envío del checkout y se envían con el pedido."
+"Added to the checkout's shipping step and sent with the order.","Se agregan al paso de envío del checkout y se envían con el pedido."

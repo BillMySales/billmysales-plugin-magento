@@ -66,6 +66,21 @@ class CheckoutFieldValue
     }
 
     /**
+     * Removes one field's value of a quote.
+     *
+     * @param int $quoteId Quote id.
+     * @param string $fieldKey Checkout field key.
+     * @return void
+     */
+    public function delete(int $quoteId, string $fieldKey): void
+    {
+        $this->resource->getConnection()->delete(
+            $this->table(),
+            ['quote_id = ?' => $quoteId, 'field_key = ?' => $fieldKey]
+        );
+    }
+
+    /**
      * The checkout fields submitted with a quote, by key.
      *
      * @param int $quoteId Quote id.

@@ -304,7 +304,9 @@ class Delivery
         $this->queue->delete($row['id']);
         $detail = $this->detail($code, $response);
         $result = self::isRetryable($code) ? self::RESULT_GIVEN_UP : self::RESULT_REJECTED;
-        $this->addNote($order, __('BillMySales: %1 (%2).', $result, $detail));
+        $this->addNote($order, self::RESULT_GIVEN_UP === $result
+            ? __('BillMySales: not delivered (%1), no more retries.', $detail)
+            : __('BillMySales: rejected (%1).', $detail));
         $this->logger->error(sprintf(
             'BillMySales: order #%d %s (%s, %s): %s',
             $row['order_id'],

@@ -16,17 +16,27 @@ use BillMySales\Magento\Checkout\CheckoutFields;
 use Magento\Checkout\Block\Checkout\LayoutProcessor;
 
 /**
- * Adds the admin-defined checkout fields to the shipping address form, each
- * bound to its own scratch data scope (shippingAddress.billmysales_fields.*,
+ * Adds the admin-defined checkout fields to the shipping step's "before-form"
+ * area (above the address form), which every customer sees: with a saved
+ * address selected there is no address form. Each field is bound to its own
+ * scratch data scope (shippingAddress.billmysales_fields.*,
  * not a real address attribute: Magento\Quote\Model\Quote\Address only
  * carries a custom_attributes code that is also a real customer_address EAV
  * attribute, which these dynamic, admin-defined fields aren't).
  * view/frontend/web/js/collect-checkout-fields.js (a payload-extender
  * mixin) reads them from there and combines them into the one
  * extension attribute etc/extension_attributes.xml declares.
+ * view/frontend/web/js/validate-checkout-fields.js validates them, whatever
+ * the address, through their own validation scope (VALIDATION_SCOPE).
  */
 class LayoutProcessorPlugin
 {
+    /**
+     * Scope of the validation event the fields listen to (the address form
+     * has its own, and isn't validated when a saved address is selected).
+     */
+    private const VALIDATION_SCOPE = 'billmysalesFields';
+
     /**
      * The admin-defined checkout fields.
      *
@@ -43,7 +53,7 @@ class LayoutProcessorPlugin
     }
 
     /**
-     * Adds the fields to the shipping address form's own fieldset.
+     * Adds the fields to the shipping step, above the address form.
      *
      * @param LayoutProcessor $subject The checkout's own layout processor.
      * @param array<string,mixed> $result Its own result.
@@ -58,16 +68,22 @@ class LayoutProcessorPlugin
 
         if (!isset(
             $result['components']['checkout']['children']['steps']['children']['shipping-step']
-            ['children']['shippingAddress']['children']['shipping-address-fieldset']['children']
+            ['children']['shippingAddress']['children']['before-form']
         )) {
             return $result;
         }
 
-        $fieldset = &$result['components']['checkout']['children']['steps']['children']['shipping-step']
-            ['children']['shippingAddress']['children']['shipping-address-fieldset']['children'];
+        $children = [];
         foreach ($fields as $sortOrder => $field) {
-            $fieldset[$field['key']] = $this->fieldConfig($field, $sortOrder);
+            $children[$field['key']] = $this->fieldConfig($field, $sortOrder);
         }
+        $area = &$result['components']['checkout']['children']['steps']['children']['shipping-step']
+            ['children']['shippingAddress']['children']['before-form']['children'];
+        $area['billmysales-fields'] = [
+            'component' => 'uiComponent',
+            'config' => ['template' => 'BillMySales_Magento/checkout-fields'],
+            'children' => $children,
+        ];
         return $result;
     }
 
@@ -86,7 +102,7 @@ class LayoutProcessorPlugin
         return [
             'component' => $isSelect ? 'Magento_Ui/js/form/element/select' : 'Magento_Ui/js/form/element/abstract',
             'config' => [
-                'customScope' => 'shippingAddress',
+                'customScope' => self::VALIDATION_SCOPE,
                 'template' => 'ui/form/field',
                 'elementTmpl' => $isSelect ? 'ui/form/element/select' : 'ui/form/element/input',
             ],

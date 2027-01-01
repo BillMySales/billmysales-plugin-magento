@@ -1,0 +1,13 @@
+<!--
+BillMySales for Magento.
+Copyright (c) 2026 BillMySales <https://www.billmysales.com>
+Licensed under the GNU General Public License v3.0 or later.
+See LICENSE file for more details.
+-->
+<div class="form form-shipping-address billmysales-checkout-fields">
+    <div class="fieldset address">
+        <each args="data: elems, as: 'element'">
+            <render if="hasTemplate()"></render>
+        </each>
+    </div>
+</div>

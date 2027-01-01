@@ -52,7 +52,7 @@ See LICENSE file for more details.
                        showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
                     <label>Fields</label>
                     <comment>
-                        Added to the checkout's shipping address form and sent with the order.
+                        Added to the checkout's shipping step and sent with the order.
                     </comment>
                     <frontend_model>BillMySales\Magento\Block\Adminhtml\System\Config\CheckoutFields</frontend_model>
                     <backend_model>BillMySales\Magento\Model\Config\Backend\CheckoutFields</backend_model>

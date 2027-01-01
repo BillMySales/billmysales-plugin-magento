@@ -33,14 +33,14 @@
     "require-dev": {
         "ext-xdebug": "*",
         "friendsofphp/php-cs-fixer": "^3.95",
-        "iodigital-com/phpstan-magento2-stubs": "^1.3",
-        "justinrainbow/json-schema": "^6.4",
-        "magento/magento-coding-standard": "^41.0",
+        "iodigital-com/phpstan-magento2-stubs": "^1.4",
+        "justinrainbow/json-schema": "^6.16",
+        "magento/magento-coding-standard": "^42.0",
         "mockery/mockery": "^1.6",
         "phpstan/extension-installer": "^1.4",
-        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan": "^2.4",
         "phpstan/phpstan-mockery": "^2.0",
-        "phpunit/phpunit": "^12.4"
+        "phpunit/phpunit": "^13.5"
     },
     "scripts": {
         "tests": "XDEBUG_MODE=coverage vendor/bin/phpunit --configuration=phpunit.xml",
@@ -48,11 +48,11 @@
         "phpcs": "vendor/bin/php-cs-fixer fix -v --dry-run --diff --config=php-cs-fixer.php",
         "phpcs-rules": "vendor/bin/phpcs --standard=phpcs.xml",
         "phpstan": "vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=1G",
-        "phpstan-export": "vendor/bin/phpstan analyse --configuration=phpstan.neon --level 9 --generate-baseline"
+        "phpstan-export": "vendor/bin/phpstan analyse --configuration=phpstan.neon --level 10 --generate-baseline"
     },
     "config": {
         "platform": {
-            "php": "8.4.0"
+            "php": "8.4.1"
         },
         "sort-packages": true,
         "allow-plugins": {

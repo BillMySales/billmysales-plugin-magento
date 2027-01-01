@@ -24,7 +24,7 @@ use Magento\Framework\Exception\LocalizedException;
  * checkout delegates to (Magento\Checkout\Model\GuestShippingInformationManagement),
  * with the cart's real (unmasked) id already resolved. The fields
  * themselves (Plugin\Checkout\LayoutProcessorPlugin adds them to the
- * shipping address form) reach here as one JSON-encoded object, in the
+ * shipping step) reach here as one JSON-encoded object, in the
  * extension attribute view/frontend/web/js/collect-checkout-fields.js
  * combines them into (etc/extension_attributes.xml). A required field
  * missing or empty refuses the whole address save (the checkout's own
@@ -58,7 +58,7 @@ class SaveCheckoutFieldsPlugin
     }
 
     /**
-     * Stores every configured field with a non-empty submitted value.
+     * Stores the submitted value of every configured field, and removes the empty ones.
      *
      * @param ShippingInformationManagement $subject The service being extended.
      * @param int $cartId Quote id.
@@ -87,6 +87,8 @@ class SaveCheckoutFieldsPlugin
                 if ($field['required']) {
                     throw new LocalizedException(__('"%1" is a required field.', $field['label']));
                 }
+                // The customer may have gone back and cleared it.
+                $this->checkoutFieldValue->delete($cartId, $field['key']);
                 continue;
             }
             $this->checkoutFieldValue->save($cartId, $field['key'], $value);

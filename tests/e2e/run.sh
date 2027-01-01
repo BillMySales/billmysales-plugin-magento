@@ -37,8 +37,7 @@
 # observer fires exactly as it does for a real order). The scheduled job
 # is run once by calling BillMySales\Magento\Cron\ProcessDueDeliveries
 # directly (fixtures.php run-queue): Magento has no single command to run
-# one cron job now regardless of its own schedule (unlike WooCommerce's
-# Action Scheduler or Dolibarr's own scripts/cron/cron_run_jobs.php).
+# one cron job now regardless of its own schedule.
 # Settings saved through the admin form, and "Send to BillMySales", go
 # through plain HTTP with curl, cookies and the admin's own secret-key
 # links, exactly as a browser would.
@@ -50,8 +49,7 @@
 # (default master), E2E_KEEP, E2E_STACK_ENV (extra "NAME=value" lines, one
 # per line, appended to the stack's .env; this stack validates only one
 # row, so there's no other MAGEOS_VERSION/PHP_VERSION combination to
-# select, but this still lets other variables be overridden the same way
-# every plugin's e2e does), E2E_RECEIVER_PORT (default 8099, for when
+# select, but other variables can be overridden), E2E_RECEIVER_PORT (default 8099, for when
 # another end-to-end run holds it).
 
 set -euo pipefail
@@ -94,7 +92,7 @@ env_value() { { printf '%s\n' "${E2E_STACK_ENV:-}"; cat "${STACK}/.env.dev.examp
 # JSON-encodes a string for embedding as a JSON string value.
 json_string() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
-# Retries a command a few times: works around a startup race, seen live,
+# Retries a command a few times: works around a startup race
 # where the app container is still generating classes into generated/code
 # while module:enable/setup:upgrade clears it (PHP's rmdir() then fails
 # with "Directory not empty", since it only removes empty directories).
@@ -135,18 +133,35 @@ force_retry_now() { # <order id>
 # checkout fields, combined into their extension attribute exactly as
 # collect-checkout-fields.js does), then payment. Prints the order id
 # (empty when the address step was refused; its response goes to
-# var/e2e/checkout.json).
-checkout() { # <checkout fields JSON, e.g. '{"rut": "11.111.111-1"}'>
-    local cart address http_code
+# var/e2e/checkout.json). With several arguments the address step is sent
+# once for each, as a shopper going back to it does.
+checkout() { # <checkout fields JSON, e.g. '{"rut": "11.111.111-1"}'>...
+    local cart address http_code fields
     cart="$(curl -fsS -X POST "${MAGE_URL}/rest/default/V1/guest-carts" -H 'Content-Type: application/json' -d '{}' | tr -d '"')"
     curl -fsS -o /dev/null -X POST "${MAGE_URL}/rest/default/V1/guest-carts/${cart}/items" -H 'Content-Type: application/json' \
         -d "{\"cartItem\": {\"sku\": \"${PRODUCT_SKU}\", \"qty\": 1, \"quote_id\": \"${cart}\"}}"
     address='"region": "Región Metropolitana de Santiago", "region_id": 681, "country_id": "CL", "street": ["Av. Siempre Viva 123"], "telephone": "+56911111111", "postcode": "8320000", "city": "Santiago", "firstname": "Ana", "lastname": "Pérez", "email": "ana@example.com"'
-    http_code="$(curl -sS -o "${E2E}/checkout.json" -w '%{http_code}' -X POST "${MAGE_URL}/rest/default/V1/guest-carts/${cart}/shipping-information" -H 'Content-Type: application/json' \
-        -d "{\"addressInformation\": {\"shipping_address\": {${address}}, \"billing_address\": {${address}}, \"shipping_method_code\": \"flatrate\", \"shipping_carrier_code\": \"flatrate\", \"extension_attributes\": {\"billmysales_checkout_fields\": \"$(json_string "$1")\"}}}")"
-    [ "${http_code}" -lt 300 ] || return 0
+    for fields in "$@"; do
+        http_code="$(curl -sS -o "${E2E}/checkout.json" -w '%{http_code}' -X POST "${MAGE_URL}/rest/default/V1/guest-carts/${cart}/shipping-information" -H 'Content-Type: application/json' \
+            -d "{\"addressInformation\": {\"shipping_address\": {${address}}, \"billing_address\": {${address}}, \"shipping_method_code\": \"flatrate\", \"shipping_carrier_code\": \"flatrate\", \"extension_attributes\": {\"billmysales_checkout_fields\": \"$(json_string "${fields}")\"}}}")"
+        [ "${http_code}" -lt 300 ] || return 0
+    done
     curl -fsS -X POST "${MAGE_URL}/rest/default/V1/guest-carts/${cart}/payment-information" -H 'Content-Type: application/json' \
         -d "{\"cartId\": \"${cart}\", \"email\": \"ana@example.com\", \"paymentMethod\": {\"method\": \"checkmo\"}, \"billingAddress\": {${address}}}" | tr -d '"'
+}
+
+# The checkout page's HTML, for a shopper who added the product to the cart
+# from its page (the form's own action and form key).
+checkout_page() {
+    local jar="${E2E}/shop-cookies" page action
+    rm -f "${jar}"
+    page="$(curl -fsS -L -c "${jar}" -b "${jar}" "${MAGE_URL}/billmysales-e2e-product.html")"
+    action="$(printf '%s' "${page}" | grep -o 'action="[^"]*checkout/cart/add[^"]*"' | head -1 | sed 's/^action="//;s/"$//')"
+    [ -n "${action}" ] || { fail "no cart form on the product page" >&2; return 1; }
+    # The form key is a cookie the page's JavaScript creates.
+    curl -fsS -L -o /dev/null -c "${jar}" -b "${jar}" -b "form_key=e2eformkey000000" \
+        -H 'X-Requested-With: XMLHttpRequest' -d 'qty=1&form_key=e2eformkey000000' "${action}"
+    curl -fsS -L -c "${jar}" -b "${jar}" "${MAGE_URL}/checkout/"
 }
 
 # Copies tests/e2e/fixtures.php into the "magento" container.
@@ -158,7 +173,7 @@ copy_fixtures() { compose cp "${ROOT}/tests/e2e/fixtures.php" magento:/var/www/m
 config_set() { compose exec -T -u www-data magento bin/magento config:set --scope=default "$1" "$2" > /dev/null 2>> "${E2E}/stack.log"; }
 
 # Finds the full URL of a link to a given admin path in a page's own
-# rendering (found empirically: Magento's admin security key is bound to
+# rendering (Magento's admin security key is bound to
 # the target controller, not to the page or the session, so a key is only
 # valid for the exact link it was embedded in; the reliable way to reach a
 # page is to follow a link to it from a page that actually renders one,
@@ -172,7 +187,7 @@ admin_get() { curl -fsS -c "${E2E}/admin-cookies" -b "${E2E}/admin-cookies" -L "
 # No "-X POST": curl infers it from --data-urlencode, and lets a redirect
 # (Magento's save controllers all answer with one) switch to GET, as a
 # browser would; forcing "-X POST" makes curl re-POST every redirect hop,
-# looping against the edit page's own redirects (found live: "curl: (47)
+# looping against the edit page's own redirects ("curl: (47)
 # Maximum (50) redirects followed").
 admin_post() { curl -fsS -c "${E2E}/admin-cookies" -b "${E2E}/admin-cookies" -L "$@"; }
 
@@ -289,7 +304,7 @@ stack_env() {
 install_plugin() {
     # Under /var/www/magento, not /tmp: static content deploy resolves
     # every view file's real (symlink-following) path and refuses one
-    # outside the project root (found live: "Path ".../order/status.phtml"
+    # outside the project root ("Path ".../order/status.phtml"
     # cannot be used with directory "/var/www/magento/"" while the source
     # was mounted at /tmp).
     compose cp "${ROOT}/plugin" magento:/var/www/magento/.e2e-plugin-src
@@ -297,7 +312,7 @@ install_plugin() {
         compose exec -T -u www-data magento php vendor/composer/composer/bin/composer config repositories.billmysales path .e2e-plugin-src
         # This project was built with `composer create-project --no-dev`:
         # requiring a package without --update-no-dev here reinstalls its
-        # entire (large) require-dev set too (found live: 60+ extra
+        # entire (large) require-dev set too (60+ extra
         # packages, rector and codeception among them); "require" has no
         # plain --no-dev (that one's for install/update, "the --no-dev
         # option does not exist" here).
@@ -327,7 +342,7 @@ cleanup() {
     say "Removing the stack and the receiver; results kept in var/e2e (webhooks/, checkout.json, stack.log)"
     [ -f "${STACK}/compose.yaml" ] && compose down -v --remove-orphans > /dev/null 2>&1 || true
     docker rm -f "${RECEIVER}" > /dev/null 2>&1 || true
-    rm -rf "${STACK}" "${E2E}/case" "${E2E}/respond" "${E2E}/admin-cookies" "${E2E}/zip-extract"
+    rm -rf "${STACK}" "${E2E}/case" "${E2E}/respond" "${E2E}/admin-cookies" "${E2E}/shop-cookies" "${E2E}/zip-extract"
     exit "${status}"
 }
 
@@ -443,7 +458,7 @@ save_settings_via_form "e2e admin secret" '[{"label":"RUT"}]'
 # backend_model's own ciphertext, not the plain secret.
 TOKEN_STORED="$(compose exec -T db mariadb -umagento -p"$(env_value DB_PASSWORD)" magento -N \
     -e "SELECT value FROM core_config_data WHERE path='billmysales/general/token';" 2>> "${E2E}/stack.log" | tr -d '\r')"
-if printf '%s' "${TOKEN_STORED}" | grep -q ':' && ! printf '%s' "${TOKEN_STORED}" | grep -q 'e2e admin secret'; then
+if [[ "${TOKEN_STORED}" == *:* && "${TOKEN_STORED}" != *'e2e admin secret'* ]]; then
     pass "the token was saved encrypted"
 else
     fail "the token wasn't encrypted: ${TOKEN_STORED}"
@@ -453,7 +468,43 @@ expect "$(compose exec -T db mariadb -umagento -p"$(env_value DB_PASSWORD)" mage
     '[{"key":"rut","label":"RUT","values":[],"required":false}]' "checkout field's key derived from its label"
 config_set billmysales/general/token "${SECRET}" # restored for the remaining cases
 
-case_start 10 "Uninstall"
+case_start 10 "Checkout page: the fields are shown with a saved address too"
+# The layout the checkout page gives its JavaScript, for a cart in the
+# shopper's session: the fields must be in an area of the shipping step that
+# doesn't depend on the address form (a saved address hides it).
+config_set billmysales/checkout_fields/definitions '[{"key":"rut","label":"RUT","values":[],"required":true},{"key":"giro","label":"Giro","values":[],"required":false}]'
+compose exec -T -u www-data magento bin/magento cache:flush >> "${E2E}/stack.log" 2>&1
+checkout_page > "${E2E}/checkout.html"
+if grep -q '"before-form":{[^}]*"children":{"billmysales-fields":{.*"label":"RUT"' "${E2E}/checkout.html"; then
+    pass "the fields are in the shipping step, outside the address form"
+else
+    fail "the fields aren't in the shipping step's before-form area (var/e2e/checkout.html)"
+fi
+STATIC_URL="$(grep -o 'https\{0,1\}://[^"]*/requirejs-config[^"]*\.js' "${E2E}/checkout.html" | head -1)"
+for file in js/validate-checkout-fields.js js/collect-checkout-fields.js template/checkout-fields.html; do
+    expect "$(curl -sS -o /dev/null -w '%{http_code}' "${STATIC_URL%/requirejs-config*}/BillMySales_Magento/${file}")" 200 "${file} is served"
+done
+if curl -fsS "${STATIC_URL}" | grep 'BillMySales_Magento/js/validate-checkout-fields' > /dev/null; then
+    pass "the checkout's validation mixin is registered"
+else
+    fail "the checkout's validation mixin isn't registered"
+fi
+
+case_start 11 "Optional field filled, then cleared going back to the shipping step"
+ORDER11="$(checkout '{"rut": "11.111.111-1", "giro": "Retail"}' '{"rut": "11.111.111-1", "giro": ""}')"
+set_order_status "${ORDER11}" processing
+run_queue
+CLEARED_META='{"rut": "11.111.111-1", "giro": null}'
+check "$(order_expectations "${ORDER11}" processing "\"checkout_fields\": ${CLEARED_META}")"
+
+case_start 12 "Order without checkout fields configured"
+config_set billmysales/checkout_fields/definitions '[]'
+ORDER12="$(checkout '{}')"
+set_order_status "${ORDER12}" processing
+run_queue
+check "$(order_expectations "${ORDER12}" processing)"
+
+case_start 13 "Uninstall"
 # The real command: the module was required through Composer (a "path"
 # repository, but a real require all the same), so, unlike a bind mount or
 # a zip copied into app/code by hand, module:uninstall recognizes it as
@@ -465,7 +516,7 @@ case_start 10 "Uninstall"
 # --no-interaction actually blocking the command, since module:uninstall
 # only fails on a "no" answer when the input *is* interactive). Wrapped in
 # retry(): its own generated/code clear can hit the same startup race as
-# module:enable/setup:upgrade (found live); a failed attempt changes
+# module:enable/setup:upgrade; a failed attempt changes
 # nothing (config, tables and vendor/ all still there), so retrying is safe.
 retry compose exec -T -u www-data magento bin/magento module:uninstall --remove-data -n BillMySales_Magento >> "${E2E}/stack.log" 2>&1
 CONFIG_LEFT="$(compose exec -T db mariadb -umagento -p"$(env_value DB_PASSWORD)" magento -N \

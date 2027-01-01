@@ -19,12 +19,12 @@ document).
   a private note in the order's own status history (Magento's native
   "Notes History", admin-only). The order view page also shows a "Send to
   BillMySales" link to send it again.
-- Admin-defined fields (Stores > Configuration > Sales > BillMySales >
-  Checkout fields) are added to the checkout's shipping address form and
-  sent with the order.
+- Admin-defined fields (Stores > Configuration > Services > BillMySales >
+  Checkout fields) are added to the checkout's shipping step and sent with
+  the order.
 
-Requirements: Mage-OS 3.5.0 (Magento 2.4.9), PHP 8.4 or 8.5. Tested (end to
-end): Mage-OS 3.5.0 with PHP 8.5, the only combination the Mage-OS Docker
+Requirements: Mage-OS 4.2.0 (Magento 2.4.9), PHP 8.4 or 8.5. Tested (end to
+end): Mage-OS 4.2.0 with PHP 8.5, the only combination the Mage-OS Docker
 stack validates.
 
 Installation
@@ -43,9 +43,8 @@ Installation
    doesn't generate static files on demand, and `setup:upgrade` clears the
    previously deployed ones) and restart PHP-FPM (`opcache.validate_timestamps=0`,
    Magento's own recommended production setting, keeps serving requests as
-   if the module's files didn't exist otherwise; found installing it on
-   this project's own Magento stack, whose default is production mode).
-6. Stores > Configuration > Sales > BillMySales: the notification URL and
+   if the module's files didn't exist otherwise).
+6. Stores > Configuration > Services > BillMySales: the notification URL and
    the secret given by BillMySales, and the order statuses that notify.
 
 A Magento project managed entirely through Composer can instead add the
@@ -129,7 +128,7 @@ docker/Dockerfile        tools image (PHP CLI, Composer, Xdebug)
 
 Every task runs in Docker containers (the host's PHP and Node.js aren't
 used): PHP 8.4, the lowest the plugin supports (`PHP_VERSION=8.5` runs them
-on another one), and ESLint in `node:24-alpine`:
+on another one), and ESLint in `node:26-alpine`:
 
 ```shell
 make install        # composer install (dev tools) and npm ci
@@ -235,7 +234,7 @@ each choice stays with the code:
   (AFL-3.0, Apache-2.0, BSD-2-Clause, GPL-3.0, LGPL-3.0, MIT, MPL-1.1,
   OSL-3.0, Custom) doesn't include AGPL-3.0; GPL-3.0-or-later is the
   strongest copyleft option it does allow.
-- **Minimum version**: Mage-OS 3.5.0 (Magento 2.4.9), the version this
+- **Minimum version**: Mage-OS 4.2.0 (Magento 2.4.9), the version this
   project's own Magento stack runs (fully open, no Adobe keys needed); a
   full Magento install is heavy enough that the stack validates only this
   one version, not a matrix, so it's also the only one the module
@@ -305,15 +304,14 @@ each choice stays with the code:
   `custom_attributes` down to `getCustomAttributesCodes()`
   (`AbstractAddress::attributeList`, real `customer_address` EAV attribute
   codes) before a plugin ever sees them: an admin-defined field's code,
-  not being a real EAV attribute, was silently dropped, confirmed with a
-  live checkout (the field showed and submitted correctly; the value
-  never reached the plugin). Making it a real EAV attribute was rejected:
+  not being a real EAV attribute, is silently dropped (the field shows
+  and submits correctly, and the value never reaches the plugin). Making it a real EAV attribute was rejected:
   those are for fields a module declares once at install time (like core's
   own `vat_id`), not ones a merchant defines afterwards through a settings
   page, and every address in the system would carry it (customer address
   book, admin address forms), not just the checkout submission. Extension
   attributes (a *different* mechanism, generic for any entity regardless
-  of EAV) don't have this problem, confirmed the same way: one is declared
+  of EAV) don't have this problem: one is declared
   on `Magento\Checkout\Api\Data\ShippingInformationInterface` (not the
   address) as a single JSON string,
   `billmysales_checkout_fields` (`etc/extension_attributes.xml`), the same
@@ -321,7 +319,7 @@ each choice stays with the code:
   exists for. `Plugin\Checkout\LayoutProcessorPlugin` (an `afterProcess()`
   plugin on `Magento\Checkout\Block\Checkout\LayoutProcessor`,
   `etc/frontend/di.xml`) adds each admin-defined field to the shipping
-  address form with its own scratch `dataScope`
+  step with its own scratch `dataScope`
   (`shippingAddress.billmysales_fields.<key>`, not a real address
   attribute); `view/frontend/web/js/collect-checkout-fields.js` (a
   `payload-extender` mixin, `view/frontend/requirejs-config.js`) combines
@@ -334,8 +332,17 @@ each choice stays with the code:
   already resolved) and stored in `billmysales_checkout_field_value`,
   keyed by the quote (not the order, which doesn't exist yet at that
   point): the payload reads it by the order's own `getQuoteId()`. Only the
-  shipping address form is covered (not a separate billing address form for
-  virtual-only carts), matching the single address most checkouts show.
+  shipping step is covered: a cart with only virtual products has none, so
+  its checkout doesn't ask for the fields.
+- **Checkout fields above the address form, not in it**: a registered
+  customer with saved addresses picks one from a list, and the address form
+  is only a pop-up to add another, so a field in the form is never seen.
+  The shipping step's `before-form` area
+  (`Magento_Checkout/web/template/shipping.html`) is always shown. The
+  checkout only validates the address form when it is shown inline
+  (`validateShippingInformation()` in `Magento_Checkout/js/view/shipping`):
+  a mixin, `view/frontend/web/js/validate-checkout-fields.js`, validates
+  the module's fields in every case, with their own validation scope.
 - **Field definitions as one JSON configuration value, no admin grid**: an
   admin grid/listing (UI Component, its own controller CRUD) would be
   disproportionate for a handful of merchant-defined fields; the

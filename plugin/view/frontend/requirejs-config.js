@@ -12,6 +12,9 @@ var config = {
             'Magento_Checkout/js/model/shipping-save-processor/payload-extender': {
                 'BillMySales_Magento/js/collect-checkout-fields': true,
             },
+            'Magento_Checkout/js/view/shipping': {
+                'BillMySales_Magento/js/validate-checkout-fields': true,
+            },
         },
     },
 };

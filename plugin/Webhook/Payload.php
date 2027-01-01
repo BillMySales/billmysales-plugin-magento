@@ -73,9 +73,10 @@ class Payload
             : null;
 
         $quoteId = $order->getQuoteId();
-        $payload['checkout_fields'] = null !== $quoteId
+        // An object, also without values: an empty array would be a JSON list.
+        $payload['checkout_fields'] = (object) (null !== $quoteId
             ? $this->checkoutFieldValue->getByQuoteId((int) $quoteId)
-            : [];
+            : []);
 
         return $payload;
     }

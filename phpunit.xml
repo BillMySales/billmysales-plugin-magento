@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    PHPUnit 12 (the plugin's floor is PHP 8.4, matching Magento 2.4.9's
-    own requirement): the modern config, with #[CoversClass]/#[UsesClass]
-    attributes in the tests instead of the old @covers/@uses annotations.
+    The tests declare what they cover with the #[CoversClass]/#[UsesClass]
+    attributes.
 -->
 <phpunit
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
     bootstrap="tests/bootstrap.php"
     cacheDirectory="var/cache/phpunit"
-    executionOrder="depends,defects"
+    executionOrder="defects"
+    resolveDependencies="true"
     colors="true"
     beStrictAboutCoverageMetadata="true"
     beStrictAboutOutputDuringTests="false"

@@ -18,7 +18,7 @@ Rewritten:
 - Each delivery attempt is recorded as a private note in the order's own
   status history (Magento's native "Notes History", admin-only); the order
   view page also shows a "Send to BillMySales" link to send it again.
-- Admin-defined checkout fields (Stores > Configuration > Sales >
+- Admin-defined checkout fields (Stores > Configuration > Services >
   BillMySales > Checkout fields): added to the checkout's shipping address
   form and sent with the order.
 - English source strings, with Spanish translation catalogs (`es_CL`,

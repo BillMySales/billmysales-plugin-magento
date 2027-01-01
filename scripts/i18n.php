@@ -19,7 +19,7 @@ declare(strict_types=1);
  * no-longer-used ones.
  *
  * Magento reads these CSV files directly (Vendor_Module,"phrase","phrase"):
- * unlike WordPress, there is no .pot template or compiled .mo catalog to
+ * there is no .pot template or compiled .mo catalog to
  * build, so this script both extracts and updates in one step. Usage:
  * php scripts/i18n.php
  */
@@ -110,7 +110,7 @@ function load_catalog(string $file): array
         return $rows;
     }
     $handle = fopen($file, 'r');
-    while (($row = fgetcsv($handle)) !== false) {
+    while (($row = fgetcsv($handle, escape: '')) !== false) {
         $rows[$row[0]] = $row[1];
     }
     fclose($handle);
@@ -147,7 +147,7 @@ foreach (LOCALES as $locale) {
 
     $handle = fopen($catalog, 'w');
     foreach ($entries as $phrase => $translation) {
-        fputcsv($handle, [$phrase, $translation]);
+        fputcsv($handle, [$phrase, $translation], escape: '');
     }
     fclose($handle);
     fwrite(STDERR, sprintf("%s: %d phrases in %s\n", $locale, count($entries), $catalog));

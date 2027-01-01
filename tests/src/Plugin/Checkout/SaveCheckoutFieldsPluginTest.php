@@ -120,7 +120,7 @@ final class SaveCheckoutFieldsPluginTest extends TestCase
     /**
      * @return void
      */
-    public function testDoesNothingWithNoExtensionAttributesAndNoRequiredFields(): void
+    public function testRemovesAnOptionalFieldWithNoExtensionAttributes(): void
     {
         $checkoutFields = Mockery::mock(CheckoutFields::class);
         $checkoutFields->shouldReceive('get')->once()->andReturn([
@@ -128,6 +128,7 @@ final class SaveCheckoutFieldsPluginTest extends TestCase
         ]);
         $checkoutFieldValue = Mockery::mock(CheckoutFieldValue::class);
         $checkoutFieldValue->shouldNotReceive('save');
+        $checkoutFieldValue->shouldReceive('delete')->once()->with(7, 'giro');
 
         $subject = Mockery::mock(ShippingInformationManagement::class);
         $addressInformation = Mockery::mock(ShippingInformationInterface::class);
@@ -138,9 +139,12 @@ final class SaveCheckoutFieldsPluginTest extends TestCase
     }
 
     /**
+     * The customer can go back to the shipping step and clear a field: the
+     * value saved before must not be sent with the order.
+     *
      * @return void
      */
-    public function testSavesEveryConfiguredFieldWithANonEmptySubmittedValue(): void
+    public function testSavesTheSubmittedValuesAndRemovesTheEmptyOnes(): void
     {
         $checkoutFields = Mockery::mock(CheckoutFields::class);
         $checkoutFields->shouldReceive('get')->once()->andReturn([
@@ -150,6 +154,8 @@ final class SaveCheckoutFieldsPluginTest extends TestCase
         ]);
         $checkoutFieldValue = Mockery::mock(CheckoutFieldValue::class);
         $checkoutFieldValue->shouldReceive('save')->once()->with(7, 'rut', '11.111.111-1');
+        $checkoutFieldValue->shouldReceive('delete')->once()->with(7, 'giro');
+        $checkoutFieldValue->shouldReceive('delete')->once()->with(7, 'not_submitted');
 
         $extensionAttributes = Mockery::mock(ShippingInformationExtensionInterface::class);
         $extensionAttributes->shouldReceive('getBillmysalesCheckoutFields')->once()->andReturn(

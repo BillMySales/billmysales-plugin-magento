@@ -9,7 +9,7 @@
 /**
  * Mixin of Magento_Checkout/js/model/shipping-save-processor/payload-extender:
  * combines the admin-defined checkout fields (Plugin\Checkout\LayoutProcessorPlugin
- * adds them to the shipping address form, each bound to its own scratch
+ * adds them to the shipping step, each bound to its own scratch
  * data scope, shippingAddress.billmysales_fields.*, not a real address
  * attribute) into one JSON object, in the extension attribute
  * etc/extension_attributes.xml declares on the shipping information being

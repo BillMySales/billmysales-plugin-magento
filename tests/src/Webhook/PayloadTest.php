@@ -54,18 +54,20 @@ final class PayloadTest extends TestCase
 
         $payload = new Payload($dataObjectProcessor, $checkoutFieldValue);
 
-        self::assertSame([
-            'entity_id' => 1,
-            'status' => 'processing',
-            'shipping_address' => ['firstname' => 'Ana'],
-            'checkout_fields' => ['rut' => '11.111.111-1'],
-        ], $payload->build($order));
+        self::assertSame(
+            '{"entity_id":1,"status":"processing","shipping_address":{"firstname":"Ana"},'
+                . '"checkout_fields":{"rut":"11.111.111-1"}}',
+            json_encode($payload->build($order))
+        );
     }
 
     /**
+     * Without values, "checkout_fields" is still a JSON object, as the
+     * order's schema requires (an empty PHP array is a JSON list).
+     *
      * @return void
      */
-    public function testBuildWithNoShippingAddress(): void
+    public function testBuildWithNoShippingAddressAndNoCheckoutFields(): void
     {
         $order = Mockery::mock(Order::class);
         $order->shouldReceive('getShippingAddress')->andReturn(null);
@@ -83,7 +85,6 @@ final class PayloadTest extends TestCase
         $payload = new Payload($dataObjectProcessor, $checkoutFieldValue);
         $result = $payload->build($order);
 
-        self::assertNull($result['shipping_address']);
-        self::assertSame([], $result['checkout_fields']);
+        self::assertSame('{"entity_id":2,"shipping_address":null,"checkout_fields":{}}', json_encode($result));
     }
 }

@@ -69,6 +69,19 @@ final class CheckoutFieldValueTest extends TestCase
     /**
      * @return void
      */
+    public function testDelete(): void
+    {
+        $this->connection->shouldReceive('delete')->once()->with(
+            'billmysales_checkout_field_value',
+            ['quote_id = ?' => 7, 'field_key = ?' => 'giro']
+        );
+
+        (new CheckoutFieldValue($this->resource))->delete(7, 'giro');
+    }
+
+    /**
+     * @return void
+     */
     public function testGetByQuoteId(): void
     {
         $select = Mockery::mock(Select::class);

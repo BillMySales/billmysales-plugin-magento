@@ -10,7 +10,7 @@ See LICENSE file for more details.
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Api/etc/extension_attributes.xsd">
     <!-- The admin-defined checkout fields, as one JSON-encoded object
          (Plugin\Checkout\LayoutProcessorPlugin adds each field to the
-         shipping address form; view/frontend/web/js/collect-checkout-fields.js,
+         shipping step; view/frontend/web/js/collect-checkout-fields.js,
          a payload-extender mixin, combines them here before the address is
          saved). Declared on ShippingInformationInterface itself (not the
          address): the same generic extension point

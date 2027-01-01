@@ -27,10 +27,10 @@ final class LayoutProcessorPluginTest extends TestCase
     use MockeryPHPUnitIntegration;
 
     /**
-     * A jsLayout with the shipping address fieldset present, with the
-     * given existing children.
+     * A jsLayout with the shipping step's "before-form" area present, with
+     * the given existing children.
      *
-     * @param array<string,mixed> $children Existing fieldset children.
+     * @param array<string,mixed> $children Existing children of the area.
      * @return array<string,mixed>
      */
     private static function jsLayout(array $children = []): array
@@ -45,7 +45,7 @@ final class LayoutProcessorPluginTest extends TestCase
                                     'children' => [
                                         'shippingAddress' => [
                                             'children' => [
-                                                'shipping-address-fieldset' => [
+                                                'before-form' => [
                                                     'children' => $children,
                                                 ],
                                             ],
@@ -77,7 +77,7 @@ final class LayoutProcessorPluginTest extends TestCase
     /**
      * @return void
      */
-    public function testReturnsResultUnchangedWhenTheFieldsetIsMissing(): void
+    public function testReturnsResultUnchangedWhenTheShippingStepIsMissing(): void
     {
         $checkoutFields = Mockery::mock(CheckoutFields::class);
         $checkoutFields->shouldReceive('get')->once()->andReturn([
@@ -91,9 +91,12 @@ final class LayoutProcessorPluginTest extends TestCase
     }
 
     /**
+     * The area is shown above the address form and also to a customer who
+     * picks a saved address, when there is no address form.
+     *
      * @return void
      */
-    public function testAddsATextFieldToTheFieldset(): void
+    public function testAddsATextFieldToTheShippingStep(): void
     {
         $checkoutFields = Mockery::mock(CheckoutFields::class);
         $checkoutFields->shouldReceive('get')->once()->andReturn([
@@ -105,14 +108,19 @@ final class LayoutProcessorPluginTest extends TestCase
 
         $processed = (new LayoutProcessorPlugin($checkoutFields))->afterProcess($subject, $result);
 
-        $fieldset = $processed['components']['checkout']['children']['steps']['children']['shipping-step']
-            ['children']['shippingAddress']['children']['shipping-address-fieldset']['children'];
+        $area = $processed['components']['checkout']['children']['steps']['children']['shipping-step']
+            ['children']['shippingAddress']['children']['before-form']['children'];
 
-        self::assertArrayHasKey('company', $fieldset);
+        self::assertArrayHasKey('company', $area);
+        self::assertSame('uiComponent', $area['billmysales-fields']['component']);
+        self::assertSame(
+            'BillMySales_Magento/checkout-fields',
+            $area['billmysales-fields']['config']['template']
+        );
         self::assertSame([
             'component' => 'Magento_Ui/js/form/element/abstract',
             'config' => [
-                'customScope' => 'shippingAddress',
+                'customScope' => 'billmysalesFields',
                 'template' => 'ui/form/field',
                 'elementTmpl' => 'ui/form/element/input',
             ],
@@ -123,7 +131,7 @@ final class LayoutProcessorPluginTest extends TestCase
             'validation' => ['required-entry' => true],
             'options' => [],
             'visible' => true,
-        ], $fieldset['rut']);
+        ], $area['billmysales-fields']['children']['rut']);
     }
 
     /**
@@ -142,7 +150,8 @@ final class LayoutProcessorPluginTest extends TestCase
         $processed = (new LayoutProcessorPlugin($checkoutFields))->afterProcess($subject, $result);
 
         $field = $processed['components']['checkout']['children']['steps']['children']['shipping-step']
-            ['children']['shippingAddress']['children']['shipping-address-fieldset']['children']['doc_type'];
+            ['children']['shippingAddress']['children']['before-form']['children']
+            ['billmysales-fields']['children']['doc_type'];
 
         self::assertSame('Magento_Ui/js/form/element/select', $field['component']);
         self::assertSame('ui/form/element/select', $field['config']['elementTmpl']);

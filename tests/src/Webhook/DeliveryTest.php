@@ -248,7 +248,7 @@ final class DeliveryTest extends TestCase
         $this->httpClient->shouldReceive('getStatus')->andReturn(503);
         $this->httpClient->shouldReceive('getBody')->andReturn('still down');
         $this->queue->shouldReceive('delete')->once()->with(1);
-        $order->shouldReceive('addStatusHistoryComment')->once()->with(Mockery::type('string'));
+        $order->shouldReceive('addStatusHistoryComment')->once()->with('BillMySales: not delivered (%1), no more retries.');
         $this->orderRepository->shouldReceive('save')->once()->with($order);
         $this->logger->shouldReceive('error')->once();
 
@@ -269,7 +269,7 @@ final class DeliveryTest extends TestCase
         $this->httpClient->shouldReceive('getStatus')->andReturn(401);
         $this->httpClient->shouldReceive('getBody')->andReturn('invalid secret');
         $this->queue->shouldReceive('delete')->once()->with(1);
-        $order->shouldReceive('addStatusHistoryComment')->once()->with(Mockery::type('string'));
+        $order->shouldReceive('addStatusHistoryComment')->once()->with('BillMySales: rejected (%1).');
         $this->orderRepository->shouldReceive('save')->once()->with($order);
         $this->logger->shouldReceive('error')->once();
 
